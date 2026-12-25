@@ -21,7 +21,7 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}save(
 const byId=id=>deck.find(c=>c.id===id),saved=id=>!!st.cards[id]?.saved,palette=(e,n)=>getComputedStyle(e).getPropertyValue('--'+n).trim();
 
 // ---------- posters: break the line so the words fill the screen, then use the font's width axis to justify each row
-const ruler=document.body.appendChild(h('span',{class:'ruler'})),memo={};
+const ruler=document.body.appendChild(h('div',{class:'measure','aria-hidden':'true'},h('span',{class:'ruler'}))).firstChild,memo={};
 const measure=(t,w)=>memo[t+w]??=(ruler.style.fontStretch=w+'%',ruler.textContent=t,ruler.getBoundingClientRect().width/100);
 // Real ink, not letter boxes: rows line up on the ink of their first and last letters, and sit as close as the shapes allow without touching.
 const pen=document.createElement('canvas').getContext('2d'),STOPS=[[50,'ultra-condensed'],[75,'condensed'],[100,'normal'],[125,'expanded'],[150,'extra-expanded']],inks={};
