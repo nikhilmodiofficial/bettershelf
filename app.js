@@ -42,7 +42,7 @@ function fit(poster,text,word,fx){
     const g=rows.map(glyphs);let need=.8;for(let n=1;n<g.length;n++)for(const [c,l,z] of g[n-1]){const d=inkOf(c,2).down;for(const [c2,l2,z2] of g[n])if(l<z2+size*.02&&l2<z+size*.02)need=Math.max(need,d+inkOf(c2,2).up+.045)}
     const tall=((rows.length-1)*need+1.02)*size/H;poster.style.lineHeight=need.toFixed(3);if(tall<=1.004)break;if(pass>=2)trim*=.997/tall;lead=Math.max(lead,need)}
   const n=$('.f-count',poster);if(n)n.style.width=n.getBoundingClientRect().width+'px';poster.classList.remove('still')}
-const FX=new Set(['fade','swell','shrink','flip','fall','rise','lag']);
+const FX=new Set(['rock','march','fade','swell','shrink','flip','fall','rise','lag']);
 function dress(w,fx){const L=[...w],b=(c,l,cls)=>h('b',{class:cls,vars:{l}},c);
   if(fx==='gap'){const o=Math.min(1,L.length-1);return h('span',{class:'fx f-gap'},L.map((c,l)=>b(c,l,l===o&&'hole')))}
   if(fx==='slice')return h('span',{class:'fx f-slice'},h('span',{class:'cut'},w),h('span',{class:'cut'},w));
@@ -57,17 +57,26 @@ function count(node,to,ms=900,suffix=''){if(calm){node.textContent=to+suffix;ret
 const layers=c=>[{h:c.hook,t:c.body},...(c.deep||[]).map(x=>({h:x[0],t:x[1]}))];
 const HEART='M15 26C4 18 2 13 2 8.6A6.6 6.6 0 0 1 15 6.2 6.6 6.6 0 0 1 28 8.6C28 13 26 18 15 26Z';
 const heart=c=>{const id='h'+(++hearts),on=saved(c.id);return h('button',{class:'heart','data-a':'save','aria-pressed':String(on)},h('svg',{viewBox:'0 0 30 28','aria-hidden':'true'},h('clipPath',{id},h('path',{d:HEART})),h('g',{'clip-path':'url(#'+id+')'},h('path',{class:'wave',fill:'currentColor',d:'M-4 3Q1 -1 6 3T16 3T26 3T36 3T46 3V34H-4Z'})),h('path',{d:HEART,fill:'none',stroke:'currentColor','stroke-width':2.6,'stroke-linejoin':'round'})),h('span',{class:'sr'},on?'Saved':'Save'))};
-const inside=(c,L,n)=>{const end=n===L.length-1;return h('div',{class:'in'+(n%2?' flip':'')},h('div',{class:'hd'},!n&&h('p',{class:'said',hidden:true}),h('h2',null,L[n].h),!n&&c.book&&h('p',{class:'from'},c.author?c.book+', '+c.author:c.book)),
+// A story told in beats: one big line whose key word acts it out, and a sentence or two under it. Only ideas that carry beats use this.
+const row=label=>[h('button',{class:'back','data-a':'back','aria-label':'Back'},h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'},h('path',{d:'M14 5l-7 7 7 7'}))),label];
+const tale=(c,L,n)=>h('div',{class:'in flip tale'},h('div',{class:'hd'},h('h2',null,L[n].h),h('div',{class:'steps','aria-hidden':'true'},c.beats.map(()=>h('i')))),
+  h('div',{class:'stage'},c.beats.map((b,i)=>h('div',{class:'beat','data-b':i,'aria-hidden':'true'},h('p',{class:'poster','aria-label':b[0]}),h('p',{class:'line'},b[3])))),
+  h('div',{class:'row',vars:{d:3}},row(heart(c)),h('button',{class:'more','data-a':'more'},'Next')));
+const fitBeats=it=>{for(const e of it.el.querySelectorAll('.beat')){const b=it.card.beats[e.dataset.b];fit($('.poster',e),b[0],b[1],b[2])}};
+function beat(it,n){it.beat=n;const l=$('.tale',it.el),all=l.querySelectorAll('.beat');all.forEach((e,i)=>{e.classList.remove('now');e.setAttribute('aria-hidden',i!==n)});void l.offsetWidth;all[n].classList.add('now');l.querySelectorAll('.steps i').forEach((e,i)=>e.classList.toggle('r',i<=n));
+  $('.more',l).textContent=n<all.length-1?'Next':'What it misses';const k=$('.f-count',all[n]);if(k)count(k,+k.dataset.to)}
+function turn(it,d){if(busy||it.depth!==2||!$('.tale',it.el))return false;const n=(it.beat||0)+d;if(n<0||n>=it.card.beats.length)return false;beat(it,n);return true}
+const inside=(c,L,n)=>{if(n===1&&c.beats)return tale(c,L,n);const end=n===L.length-1;return h('div',{class:'in'+(n%2?' flip':'')},h('div',{class:'hd'},!n&&h('p',{class:'said',hidden:true}),h('h2',null,L[n].h),!n&&c.book&&h('p',{class:'from'},c.author?c.book+', '+c.author:c.book)),
   h('div',{class:'tx',vars:{d:1}},h('p',{class:'body'},L[n].t),end&&h('p',{class:'ex'},c.ex),end&&h('button',{class:'less','data-a':'less'},'Show less like this')),
   h('div',{class:'row',vars:{d:3}},h('button',{class:'back','data-a':'back','aria-label':'Back'},h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'},h('path',{d:'M14 5l-7 7 7 7'}))),heart(c),h('button',{class:'more','data-a':end?'next':'more'},end?'Next idea':n?'What it misses':'Go deeper')))};
 const options=(a,key)=>h('div',{class:'opts'},mix(a).map(([t,k])=>h('button',{class:'opt',['data-'+key]:k},t)));
 function add(){
-  const it=Engine.next(st,ses,deck),c=it.card,s=h('section',{class:'card','data-n':items.length,'data-c':c.topic});it.el=s;items.push(it);
+  const first=location.hash==='#stories'&&deck.filter(c=>c.beats)[items.length];if(first)ses.shown.push(first.id);const it=first?{kind:'idea',card:first}:Engine.next(st,ses,deck),c=it.card,s=h('section',{class:'card','data-n':items.length,'data-c':c.topic});it.el=s;items.push(it);
   if(it.kind==='idea'){it.guess=it.again?null:c.guess;it.text=it.guess?it.guess.q:c.hook;
     s.append(h('div',{class:'cover'+(it.guess?' ask':'')},h('h2',{class:'poster','aria-label':it.text}),it.guess?options(it.guess.a,'g'):h('div',{class:'row'},h('span',{class:'where'},it.again?'Once more: '+c.topic.toLowerCase():c.topic),h('button',{class:'dive'},'Go inside'))),...layers(c).map((_,n,L)=>inside(c,L,n)))}
   else{s.classList.add('quiz');it.text=c.q;
     s.append(h('div',{class:'cover ask'},h('h2',{class:'poster','aria-label':c.q}),h('div',{class:'side'},options(c.a,'k'),h('div',{class:'why','aria-live':'polite'},h('p',null,'You read this one '+(st.cards[c.id]?.seen<Engine.day()?'on an earlier day':'a few swipes ago')+'. Can you pull it back?'),h('p',{class:'full','aria-hidden':'true'},'Not quite, so this one will come back. '+c.body)))))}
-  feed.append(s);io.observe(s);fit($('.poster',s),it.text,it.kind==='idea'?c.w:null,c.fx)}
+  feed.append(s);io.observe(s);fit($('.poster',s),it.text,it.kind==='idea'?c.w:null,c.fx);if(it.kind==='idea'&&c.beats)fitBeats(it)}
 const mix=a=>a.map((t,k)=>[t,k,Math.random()]).sort((x,y)=>x[2]-y[2]);
 const height=c=>.62+(c.body.length%9)/8*.38;
 const ROW=12; // the strip fills with spines, then starts a new row: a rhythm, not a stop
@@ -82,15 +91,16 @@ function inkPoint(p,plain){ // the thickest solid spot of a letter near the midd
     for(let y=12;y<84;y+=3)for(let x=8;x<8+w;x+=3)if(on(x,y)){let r=1;while(r<22&&on(x-r,y)&&on(x+r,y)&&on(x,y-r)&&on(x,y+r)&&on(x-r*.7|0,y-r*.7|0)&&on(x+r*.7|0,y+r*.7|0))r++;const base=(b.top+b.bottom)/2+fs*.33;if(r>best.r)best={r,x:b.left+(x-8)/w*b.width,y:base+(y-74)/80*fs,px:r/80*fs*Math.min(1,b.width/(w/80*fs))}}}
   return best}
 function open(it,pick){
+  if(turn(it,1))return;
   const s=it.el,ins=s.querySelectorAll('.in'),n=it.depth||0;if(busy||n>=ins.length)return;
-  const from=n?ins[n-1]:$('.cover',s),layer=ins[n],done=()=>{busy=false;from.style.cssText='';layer.style.cssText='';from.classList.remove('now');layer.classList.add('now','fresh');s.classList.add('open');setTimeout(()=>layer.classList.remove('fresh'),1100);it.depth=n+1;
+  const from=n?ins[n-1]:$('.cover',s),layer=ins[n],done=()=>{busy=false;from.style.cssText='';layer.style.cssText='';from.classList.remove('now');layer.classList.add('now','fresh');s.classList.add('open');if(layer.classList.contains('tale'))beat(it,0);setTimeout(()=>layer.classList.remove('fresh'),1100);it.depth=n+1;
     if(!n&&!it.opened){it.opened=1;spent=0;t0=0}else if(n>(it.best||0)){it.best=n;Engine.like(st,it.card,Engine.CFG.reward.deeper)}play();ink(it);strip();const h=$('h2',layer);h.tabIndex=-1;h.focus({preventScroll:true});
     if(pick!=null){const ok=pick==='0',p=$('.said',layer);p.hidden=false;p.textContent=ok?`You said “${it.guess.a[0]}”. Right.`:`You said “${it.guess.a[pick]}”. It is “${it.guess.a[0]}”.`;if(ok)rays(innerWidth/2,p.getBoundingClientRect().top+10,[palette(s,'g'),palette(s,'t')])}};
-  if(calm)return done();busy=true;const p=n?inkPoint($('h2',from),true):inkPoint($('.poster',s)),box=s.getBoundingClientRect(),x=p.x-box.left,y=p.y-box.top,R=Math.hypot(Math.max(x,box.width-x),Math.max(y,box.height-y))+20,a=performance.now(),D=n?560:680,Z=n?70:40;(it.path??=[])[n]={x,y,px:p.px||6,R,Z};
+  if(calm)return done();busy=true;const p=n?inkPoint($('.beat.now .poster',from)||$('h2',from),true):inkPoint($('.poster',s)),box=s.getBoundingClientRect(),x=p.x-box.left,y=p.y-box.top,R=Math.hypot(Math.max(x,box.width-x),Math.max(y,box.height-y))+20,a=performance.now(),D=n?560:680,Z=n?70:40;(it.path??=[])[n]={x,y,px:p.px||6,R,Z};
   layer.style.visibility='visible';layer.style.zIndex=3;for(const k of layer.children)k.style.opacity=0;from.style.transformOrigin=`${x}px ${y}px`;
   const step=t=>{const k=Math.min(1,Math.max(0,(t-a)/D)),z=k<.16?1-Math.sin(k/.16*Math.PI)*.035:Z**(((k-.16)/.84)**1.7),r=Math.max((p.px||6)*z*.8*(k>.16),R*Math.max(0,(k-.7)/.3)**2);from.style.transform=`scale(${z})`;layer.style.clipPath=`circle(${r}px at ${x}px ${y}px)`;if(k<1)requestAnimationFrame(step);else{for(const q of layer.children)q.style.opacity='';done()}};requestAnimationFrame(step)}
 // Back out the way you came in: the same dive, played in reverse and quicker.
-function back(it){const n=(it.depth||0)-1;if(busy||n<0)return;const s=it.el,ins=s.querySelectorAll('.in'),layer=ins[n],to=n?ins[n-1]:$('.cover',s),p=it.path?.[n],done=()=>{busy=false;layer.style.cssText='';to.style.cssText='';layer.classList.remove('now');it.depth=n;if(n)to.classList.add('now');else s.classList.remove('open');ink(it);const f=n?$('.more',to):$('.dive,.opt',to);f?.focus({preventScroll:true})};
+function back(it){if(turn(it,-1))return;const n=(it.depth||0)-1;if(busy||n<0)return;const s=it.el,ins=s.querySelectorAll('.in'),layer=ins[n],to=n?ins[n-1]:$('.cover',s),p=it.path?.[n],done=()=>{busy=false;layer.style.cssText='';to.style.cssText='';layer.classList.remove('now');it.depth=n;if(n)to.classList.add('now');else s.classList.remove('open');ink(it);const f=n?$('.more',to):$('.dive,.opt',to);f?.focus({preventScroll:true})};
   if(calm||!p)return done();busy=true;to.style.visibility='visible';if(n)to.style.clipPath='none';layer.style.zIndex=3;to.style.transformOrigin=`${p.x}px ${p.y}px`;const a=performance.now(),D=380;for(const k of layer.children)k.style.opacity=0;
   const step=t=>{const k=1-Math.min(1,Math.max(0,(t-a)/D)),z=p.Z**(k**1.7),r=Math.max(p.px*z*.8*(k>.02),p.R*Math.max(0,(k-.7)/.3)**2);to.style.transform=`scale(${z})`;layer.style.clipPath=`circle(${r}px at ${p.x}px ${p.y}px)`;if(k>0)requestAnimationFrame(step);else{for(const q of layer.children)q.style.opacity='';done()}};requestAnimationFrame(step)}
 const ink=it=>head.style.setProperty('--hc',palette(it.el,it.kind==='recall'||(it.depth||0)%2?'g':'k'));
@@ -108,7 +118,7 @@ addEventListener('keydown',e=>{if(sheet.open)return;const k={ArrowDown:1,PageDow
 let lastY=0,vel=0,vs=0,shown='0';function frame(){requestAnimationFrame(frame);const y=feed.scrollTop,d=y-lastY;lastY=y;vs+=(Math.max(-1,Math.min(1,d/46))-vel)*.22;vs*=.72;vel+=vs;const v=Math.abs(vel)<.004?'0':vel.toFixed(3);if(v!==shown){shown=v;feed.style.setProperty('--v',Math.abs(vel)<.004?0:Math.abs(vel).toFixed(3))}}
 if(!calm)requestAnimationFrame(frame);
 const look=e=>{const eye=$('.on .f-eyes');if(!eye)return;const r=eye.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y)||1;eye.style.setProperty('--lx',x/d);eye.style.setProperty('--ly',y/d)};if(!calm){addEventListener('pointermove',look,{passive:true});let a=0;setInterval(()=>{const eye=$('.on .f-eyes');if(eye&&!matchMedia('(hover:hover)').matches){a+=2.1;eye.style.setProperty('--lx',Math.cos(a));eye.style.setProperty('--ly',Math.sin(a))}},900)}
-let rs,vw=innerWidth,vh=innerHeight;addEventListener('resize',()=>{const at=items[cur];if(at)at.el.scrollIntoView({behavior:'instant'});clearTimeout(rs);rs=setTimeout(()=>{if(innerWidth===vw&&innerHeight===vh)return;vw=innerWidth;vh=innerHeight;for(const it of items){it.path=[];fit($('.poster',it.el),it.text,it.kind==='idea'?it.card.w:null,it.card.fx)}if(sheet.open)pill()},140)}); // turning the phone keeps your place
+let rs,vw=innerWidth,vh=innerHeight;addEventListener('resize',()=>{const at=items[cur];if(at)at.el.scrollIntoView({behavior:'instant'});clearTimeout(rs);rs=setTimeout(()=>{if(innerWidth===vw&&innerHeight===vh)return;vw=innerWidth;vh=innerHeight;for(const it of items){it.path=[];fit($('.poster',it.el),it.text,it.kind==='idea'?it.card.w:null,it.card.fx);if(it.kind==='idea'&&it.card.beats)fitBeats(it)}if(sheet.open)pill()},140)}); // turning the phone keeps your place
 
 // ---------- feedback
 function rays(x,y,colors){if(calm)return;for(let i=0;i<16;i++){const r=h('i',{class:'ray'}),a=i/16*360+(i%2)*6,d=70+(i%3)*34;r.style.cssText=`left:${x}px;top:${y}px;background:${colors[i%colors.length]}`;document.body.append(r);r.animate([{transform:`rotate(${a}deg) translateX(14px) scaleX(.2)`},{transform:`rotate(${a}deg) translateX(${d*.7}px) scaleX(1.4)`,offset:.45},{transform:`rotate(${a}deg) translateX(${d}px) scaleX(0)`}],{duration:620,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>r.remove()}}
@@ -124,7 +134,8 @@ feed.addEventListener('click',e=>{const s=e.target.closest('.card'),b=e.target.c
     for(const o of s.querySelectorAll('.opt')){o.disabled=true;if(o.dataset.k==='0')o.append(mark('M4 13l5 5L20 6'));else{o.classList.add('dim');if(o===b)o.append(mark('M6 6l12 12M18 6L6 18'))}}
     const w=$('.why',s),f=$('.full',w);w.firstChild.remove();f.textContent=(ok?'Yes. ':'Not quite, so this one will come back. ')+it.card.body;f.classList.remove('full');f.removeAttribute('aria-hidden');
     if(ok){const r=b.getBoundingClientRect();rays(r.right-30,r.top+r.height/2,[palette(s,'g'),palette(s,'t')])}else if(!calm){feed.classList.add('shake');setTimeout(()=>feed.classList.remove('shake'),420)}}
-  else if(it.kind==='idea'&&(it.opened||!it.guess)&&!it.depth)open(it)});
+  else if(it.kind==='idea'&&(it.opened||!it.guess)&&!it.depth)open(it);
+  else if(e.target.closest('.stage'))turn(it,1)});
 let sx=0,sy=0;feed.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});feed.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=Math.abs(e.changedTouches[0].clientY-sy),it=items[cur];if(it?.kind==='idea'&&Math.abs(dx)>70&&dy<45){if(dx>0)back(it);else if(it.depth||it.opened||!it.guess)open(it)}},{passive:true});
 
 // ---------- shelf, saved, score
@@ -154,7 +165,7 @@ async function sync(){ // private to this viewer, follows them across devices
     const ref=db.doc('data/users/'+id+'/state'),snap=await ref.get();if(snap.metadata?.fromCache)return;if(snap.exists)st=Engine.merge(st,clean(snap.data()));
     let on=0,dirty=0,timer;const push=async()=>{if(on){dirty=1;return}on=1;try{await ref.set(JSON.parse(JSON.stringify(st)))}catch{}on=0;if(dirty){dirty=0;save()}};save=()=>{clearTimeout(timer);timer=setTimeout(push,1500)};persist()}catch{}}
 (async()=>{
-  try{const d=await(await fetch('cards.json')).json();deck=d.filter(c=>c&&/^[\w-]{1,40}$/.test(c.id)&&['topic','type','hook','body','ex','q'].every(k=>typeof c[k]==='string')&&Array.isArray(c.a)&&c.a.length===3&&(!c.deep||(Array.isArray(c.deep)&&c.deep.every(x=>Array.isArray(x)&&x.length===2&&x.every(y=>typeof y==='string')))))}catch{}
+  try{const d=await(await fetch('cards.json')).json();deck=d.filter(c=>c&&/^[\w-]{1,40}$/.test(c.id)&&['topic','type','hook','body','ex','q'].every(k=>typeof c[k]==='string')&&Array.isArray(c.a)&&c.a.length===3&&(!c.deep||(Array.isArray(c.deep)&&c.deep.every(x=>Array.isArray(x)&&x.length===2&&x.every(y=>typeof y==='string')))));for(const c of deck)if(c.beats&&!(c.deep?.length>1&&Array.isArray(c.beats)&&c.beats.length>1&&c.beats.length<9&&c.beats.every(b=>Array.isArray(b)&&b.length===4&&b.every(y=>typeof y==='string'&&y))))delete c.beats}catch{}
   if(!deck.length){feed.replaceChildren(h('section',{class:'card quiz'},h('div',{class:'cover'},h('h2',null,'The ideas did not load.'),h('p',null,'Check your connection and open the page again.'))));return}
   try{st=Engine.merge(st,clean(JSON.parse(localStorage.getItem(KEY))))}catch{}
   await Promise.race([Promise.all([document.fonts.load('900 100px Anybody'),document.fonts.load('400 19px Literata')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});

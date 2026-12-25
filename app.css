@@ -55,6 +55,12 @@ button{font:700 16px/1.15 var(--display);color:inherit;min-height:46px;border:0;
 @keyframes pump{40%{scale:1.3 1.15}}
 .in.fresh>*{animation:deep .62s calc(var(--d,0)*70ms) var(--out) backwards}@keyframes deep{from{opacity:0;scale:.72;filter:blur(6px)}}
 
+/* a story in beats */
+.in.tale{display:flex;flex-direction:column;justify-content:flex-start;padding-top:calc(var(--top) + 14px);padding-bottom:calc(var(--foot) + 68px)}.in.tale h2{font:700 17px/1.2 var(--display);text-wrap:balance}
+.steps{display:flex;gap:5px;margin-top:9px}.steps i{flex:1;height:4px;border-radius:2px;background:currentColor;opacity:.28;transition:opacity .3s}.steps .r{opacity:1}
+.stage{position:relative;flex:1 1 0;min-height:0;margin-top:14px;cursor:pointer}.beat{position:absolute;inset:0;display:flex;flex-direction:column;visibility:hidden}.beat.now{visibility:visible}.beat:not(.now) *{animation:none!important}
+.line{margin-top:14px;max-width:46ch;font-size:clamp(17px,min(4.9vw,2.6dvh),24px);line-height:1.42;text-wrap:pretty}.on .beat.now .line{animation:deep .5s .5s var(--out) backwards}.on .beat.now .ln{animation:enter .5s calc(var(--n)*80ms) var(--out) backwards}@keyframes enter{from{opacity:0;transform:translateY(.35em)}}
+
 /* recall */
 .quiz .cover{cursor:default;background:var(--k);color:var(--g)}.quiz .opt{background:var(--g);color:var(--k)}
 .quiz .poster{flex:1 1 0}.why{min-height:7.4em;margin-top:12px;font-size:17px;line-height:1.42;color:var(--t)}
@@ -75,6 +81,9 @@ button{font:700 16px/1.15 var(--display);color:inherit;min-height:46px;border:0;
 .on .f-echo b{animation:again 2.8s calc(.5s + var(--l)*.05s) infinite}@keyframes again{0%,14%,28%,100%{transform:none}7%,21%{transform:scaleY(.86);transform-origin:0 78%}}
 .eye{position:relative}.eye::after{content:"";position:absolute;left:50%;top:var(--ey,56%);width:.17em;height:.2em;margin:-.1em 0 0 -.085em;border-radius:45%;background:currentColor;transform:translate(calc(var(--lx,0)*.055em),calc(var(--ly,0)*.07em))}
 .on .eye{animation:blink 4.2s 1s infinite}@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.12)}}
+
+.on .f-rock{animation:rock 3.2s .3s ease-in-out infinite;transform-origin:50% 90%}@keyframes rock{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}.on .f-rock b{animation:wave 1.6s calc(var(--l)*-.22s) ease-in-out infinite}@keyframes wave{50%{transform:translateY(-.09em)}}
+.on .f-march b{animation:march .52s calc(var(--l)*.13s) ease-in-out infinite}@keyframes march{0%,100%{transform:none}50%{transform:translateY(-.07em) rotate(-4deg)}}
 
 /* header: one spine for every idea read */
 header{position:fixed;inset:0 0 auto;z-index:4;padding:8px var(--pad) 0;color:var(--hc,var(--end-k));pointer-events:none;transition:color .35s}
@@ -108,6 +117,8 @@ dialog h2{font:850 clamp(34px,9.6vw,60px)/.94 var(--display);margin:18px 0 10px;
 @media(orientation:landscape){:root{--pad:max(4vw,calc(50vw - 620px));--top:clamp(58px,13dvh,112px);--foot:clamp(8px,4dvh,36px)}
 .cover.ask{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:stretch}.cover.ask .opts{margin:0;align-content:center}.side{display:flex;flex-direction:column;justify-content:center}.side .opts{align-content:start}
 .in{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:0 clamp(24px,6vw,96px);align-content:center;padding-bottom:calc(var(--foot) + 72px)}.in .tx{margin-top:0}.in h2{font-size:clamp(26px,min(4.3vw,9dvh),68px)}.in .body{font-size:clamp(15.5px,min(1.75vw,3.1dvh),25px);line-height:1.5}.in .ex{font-size:clamp(15px,min(1.6vw,2.9dvh),23px)}.opt{min-height:clamp(46px,9dvh,72px);font-size:clamp(16px,1.5vw,22px)}.dive,.in .row .more{min-height:clamp(46px,8dvh,64px);font-size:clamp(16px,1.4vw,20px);padding:0 clamp(20px,2.4vw,34px)}.why{font-size:clamp(14.5px,min(1.4vw,2.8dvh),20px);min-height:6.5em}.back:hover,.heart:hover,header button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}.dive:hover,.more:hover,.opt:hover{scale:1.02}.spine{flex-basis:36px}.lib .shelf{height:120px}.libs{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+@media(min-width:600px) and (orientation:portrait){.in.tale h2{font-size:22px}.line{font-size:26px;margin-top:24px}.in.tale{padding-bottom:calc(var(--foot) + 92px)}}
+@media(orientation:landscape){.in.tale h2{font-size:clamp(15px,1.4vw,20px)}.beat{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(24px,5vw,80px)}.line{align-self:center;margin:0;font-size:clamp(15.5px,min(1.7vw,3.4dvh),25px)}}
 /* phone on its side */
 @media(orientation:landscape) and (max-height:500px){header{padding-top:2px}header h1{font-size:17px}header button{min-height:40px;font-size:15px}#strip{height:9px}:root{--top:56px;--foot:6px}.in{padding-bottom:56px;gap:0 28px}.back,.heart,.in .row .more,.dive{min-height:44px}.in .body{font-size:14.5px;line-height:1.38}.in .ex{font-size:14px;margin-top:6px;line-height:1.34}.less{min-height:32px;font-size:13.5px;margin:0}.opts{gap:6px}.opt{min-height:44px;font-size:15px}.why{font-size:13.5px;line-height:1.34;margin-top:6px;min-height:5.4em}.said,.in .from{font-size:14px;margin-block:4px}.row{min-height:46px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
