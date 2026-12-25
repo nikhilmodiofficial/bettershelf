@@ -23,19 +23,30 @@ const byId=id=>deck.find(c=>c.id===id),saved=id=>!!st.cards[id]?.saved,palette=(
 // ---------- posters: break the line so the words fill the screen, then use the font's width axis to justify each row
 const ruler=document.body.appendChild(h('span',{class:'ruler'})),memo={};
 const measure=(t,w)=>memo[t+w]??=(ruler.style.fontStretch=w+'%',ruler.textContent=t,ruler.getBoundingClientRect().width/100);
+// Real ink, not letter boxes: rows line up on the ink of their first and last letters, and sit as close as the shapes allow without touching.
+const pen=document.createElement('canvas').getContext('2d'),STOPS=[[50,'ultra-condensed'],[75,'condensed'],[100,'normal'],[125,'expanded'],[150,'extra-expanded']],inks={};
+function inkOf(c,stop){return inks[c+stop]??=(()=>{pen.font='900 100px Anybody';if('fontStretch' in pen)pen.fontStretch=STOPS[stop][1];const m=pen.measureText(c);return {l:-m.actualBoundingBoxLeft/100,r:(m.width-m.actualBoundingBoxRight)/100,up:m.actualBoundingBoxAscent/100,down:m.actualBoundingBoxDescent/100}})()}
+const side=(c,k,s)=>{const x=(Math.max(50,Math.min(150,k))-50)/25,a=Math.min(3,Math.floor(x)),f=x-a;return inkOf(c,a)[s]*(1-f)+inkOf(c,a+1)[s]*f};
+function glyphs(row){const out=[],w=document.createTreeWalker(row,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())for(let i=0;i<t.length;i++)if(t.data[i]!==' '){const g=document.createRange();g.setStart(t,i);g.setEnd(t,i+1);const b=g.getBoundingClientRect();out.push([t.data[i],b.left,b.right])}return out}
 function fit(poster,text,word,fx){
-  const W=poster.clientWidth,H=poster.clientHeight;if(!W||!H)return;const ws=text.split(' '),longest=Math.max(...ws.map(w=>w.length));let best=null;
-  for(let L=longest;L<=text.length;L++){const rows=[[]];let n=0;for(const w of ws){if(n&&n+1+w.length>L){rows.push([]);n=0}rows.at(-1).push(w);n+=w.length+(n?1:0)}
-    const r=rows.map(x=>x.join(' ')),size=Math.min(H*.98/r.length/.95,innerWidth>700?170:200,...r.map(t=>W/measure(t,50))),fill=r.reduce((a,t)=>a+Math.min(1,measure(t,150)*size/W),0)/r.length,s=size*fill**1.5;
-    if(!best||s>best.s)best={s,size,rows}}
-  let used=false;poster.style.fontSize=best.size+'px';
-  poster.replaceChildren(...best.rows.map((r,n)=>{const t=r.join(' '),a=measure(t,50),b=measure(t,150),k=Math.max(50,Math.min(150,50+100*(W/best.size-a)/(b-a))),row=h('span',{class:'ln',vars:{n}},r.map((w,i)=>[i?' ':'',!used&&w===word?(used=true,dress(w,fx)):w]));
-    row.style.fontStretch=k.toFixed(1)+'%';return row}))}
+  const W=poster.clientWidth,H=poster.clientHeight-10;if(W<40||H<40)return;const ws=text.split(' '),longest=Math.max(...ws.map(w=>w.length));poster.classList.add('still');let lead=.9,rows=[],trim=1;
+  for(let pass=0;pass<8;pass++){
+    let best=null;for(let L=longest;L<=text.length;L++){const br=[[]];let n=0;for(const w of ws){if(n&&n+1+w.length>L){br.push([]);n=0}br.at(-1).push(w);n+=w.length+(n?1:0)}
+      const tx=br.map(x=>x.join(' ')),size=Math.min(H/((br.length-1)*lead+1.02),W*.36,...tx.map(t=>W*.995/measure(t,50))),fill=tx.reduce((a,t)=>a+Math.min(1,measure(t,150)*size/W),0)/tx.length,score=size*fill**2;if(!best||score>best.score)best={score,size,br}}
+    let used=false;const size=best.size*trim;poster.style.fontSize=size.toFixed(2)+'px';poster.style.lineHeight=lead;
+    rows=best.br.map((x,n)=>h('span',{class:'ln',vars:{n}},x.map((w,i)=>[i?' ':'',!used&&w===word?(used=true,dress(w,fx)):w])));poster.replaceChildren(...rows);
+    const st=rows.map((e,n)=>({e,lo:50,hi:150,k:100,a:best.br[n][0][0],z:best.br[n].at(-1).at(-1)}));
+    for(let q=0;q<9;q++){for(const o of st){o.k=q<8?(o.lo+o.hi)/2:o.lo;o.e.style.fontStretch=o.k.toFixed(2)+'%'}if(q===8)break;const w=st.map(o=>o.e.getBoundingClientRect().width);st.forEach((o,n)=>{w[n]-(side(o.a,o.k,'l')+side(o.z,o.k,'r'))*size<=W?o.lo=o.k:o.hi=o.k})}
+    const wide=Math.max(...st.map(o=>(o.e.getBoundingClientRect().width-(side(o.a,o.k,'l')+side(o.z,o.k,'r'))*size)/W));if(wide>1.004&&pass<7){trim*=.997/wide;continue}
+    for(const o of st)o.e.style.marginLeft=(-side(o.a,o.k,'l')*size).toFixed(2)+'px';
+    const g=rows.map(glyphs);let need=.8;for(let n=1;n<g.length;n++)for(const [c,l,z] of g[n-1]){const d=inkOf(c,2).down;for(const [c2,l2,z2] of g[n])if(l<z2+size*.02&&l2<z+size*.02)need=Math.max(need,d+inkOf(c2,2).up+.045)}
+    const tall=((rows.length-1)*need+1.02)*size/H;poster.style.lineHeight=need.toFixed(3);if(tall<=1.004)break;if(pass>=2)trim*=.997/tall;lead=Math.max(lead,need)}
+  const n=$('.f-count',poster);if(n)n.style.width=n.getBoundingClientRect().width+'px';poster.classList.remove('still')}
 const FX=new Set(['fade','swell','shrink','flip','fall','rise','lag']);
 function dress(w,fx){const L=[...w],b=(c,l,cls)=>h('b',{class:cls,vars:{l}},c);
   if(fx==='gap'){const o=Math.min(1,L.length-1);return h('span',{class:'fx f-gap'},L.map((c,l)=>b(c,l,l===o&&'hole')))}
   if(fx==='slice')return h('span',{class:'fx f-slice'},h('span',{class:'cut'},w),h('span',{class:'cut'},w));
-  if(fx==='echo')return h('span',{class:'fx f-echo'},[3,2,1].map(l=>h('span',{class:'gh',vars:{l}},w)),h('b',null,w));
+  if(fx==='echo')return h('span',{class:'fx f-echo'},L.map((c,l)=>b(c,l)));
   if(fx==='eyes')return h('span',{class:'fx f-eyes'},L.map((c,l)=>b(c,l,c==='o'&&'eye')));
   if(fx==='count')return h('span',{class:'fx f-count','data-to':parseInt(w,10)||0},w);
   return h('span',{class:'fx f-'+(FX.has(fx)?fx:'swell')},L.map((c,l)=>b(c,l)))}
@@ -46,16 +57,16 @@ function count(node,to,ms=900,suffix=''){if(calm){node.textContent=to+suffix;ret
 const layers=c=>[{h:c.hook,t:c.body},...(c.deep||[]).map(x=>({h:x[0],t:x[1]}))];
 const HEART='M15 26C4 18 2 13 2 8.6A6.6 6.6 0 0 1 15 6.2 6.6 6.6 0 0 1 28 8.6C28 13 26 18 15 26Z';
 const heart=c=>{const id='h'+(++hearts),on=saved(c.id);return h('button',{class:'heart','data-a':'save','aria-pressed':String(on)},h('svg',{viewBox:'0 0 30 28','aria-hidden':'true'},h('clipPath',{id},h('path',{d:HEART})),h('g',{'clip-path':'url(#'+id+')'},h('path',{class:'wave',fill:'currentColor',d:'M-4 3Q1 -1 6 3T16 3T26 3T36 3T46 3V34H-4Z'})),h('path',{d:HEART,fill:'none',stroke:'currentColor','stroke-width':2.6,'stroke-linejoin':'round'})),h('span',{class:'sr'},on?'Saved':'Save'))};
-const inside=(c,L,n)=>{const end=n===L.length-1;return h('div',{class:'in'+(n%2?' flip':'')},!n&&h('p',{class:'said',hidden:true}),h('h2',null,L[n].h),h('p',{class:'body',vars:{d:1}},L[n].t),!n&&c.book&&h('p',{class:'from',vars:{d:2}},c.author?c.book+', '+c.author:c.book),end&&h('p',{class:'ex',vars:{d:2}},c.ex),
-  end&&h('button',{class:'less','data-a':'less',vars:{d:3}},'Show less like this'),
+const inside=(c,L,n)=>{const end=n===L.length-1;return h('div',{class:'in'+(n%2?' flip':'')},h('div',{class:'hd'},!n&&h('p',{class:'said',hidden:true}),h('h2',null,L[n].h),!n&&c.book&&h('p',{class:'from'},c.author?c.book+', '+c.author:c.book)),
+  h('div',{class:'tx',vars:{d:1}},h('p',{class:'body'},L[n].t),end&&h('p',{class:'ex'},c.ex),end&&h('button',{class:'less','data-a':'less'},'Show less like this')),
   h('div',{class:'row',vars:{d:3}},h('button',{class:'back','data-a':'back','aria-label':'Back'},h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'},h('path',{d:'M14 5l-7 7 7 7'}))),heart(c),h('button',{class:'more','data-a':end?'next':'more'},end?'Next idea':n?'What it misses':'Go deeper')))};
 const options=(a,key)=>h('div',{class:'opts'},mix(a).map(([t,k])=>h('button',{class:'opt',['data-'+key]:k},t)));
 function add(){
   const it=Engine.next(st,ses,deck),c=it.card,s=h('section',{class:'card','data-n':items.length,'data-c':c.topic});it.el=s;items.push(it);
   if(it.kind==='idea'){it.guess=it.again?null:c.guess;it.text=it.guess?it.guess.q:c.hook;
-    s.append(h('div',{class:'cover'},h('h2',{class:'poster','aria-label':it.text}),it.guess?options(it.guess.a,'g'):h('div',{class:'row'},h('span',{class:'where'},it.again?'Once more: '+c.topic.toLowerCase():c.topic),h('button',{class:'dive'},'Go inside'))),...layers(c).map((_,n,L)=>inside(c,L,n)))}
+    s.append(h('div',{class:'cover'+(it.guess?' ask':'')},h('h2',{class:'poster','aria-label':it.text}),it.guess?options(it.guess.a,'g'):h('div',{class:'row'},h('span',{class:'where'},it.again?'Once more: '+c.topic.toLowerCase():c.topic),h('button',{class:'dive'},'Go inside'))),...layers(c).map((_,n,L)=>inside(c,L,n)))}
   else{s.classList.add('quiz');it.text=c.q;
-    s.append(h('div',{class:'cover'},h('h2',{class:'poster','aria-label':c.q}),options(c.a,'k'),h('p',{class:'why','aria-live':'polite'},'You read this one '+(st.cards[c.id]?.seen<Engine.day()?'on an earlier day':'a few swipes ago')+'. Can you pull it back?')))}
+    s.append(h('div',{class:'cover ask'},h('h2',{class:'poster','aria-label':c.q}),h('div',{class:'side'},options(c.a,'k'),h('div',{class:'why','aria-live':'polite'},h('p',null,'You read this one '+(st.cards[c.id]?.seen<Engine.day()?'on an earlier day':'a few swipes ago')+'. Can you pull it back?'),h('p',{class:'full','aria-hidden':'true'},'Not quite, so this one will come back. '+c.body)))))}
   feed.append(s);io.observe(s);fit($('.poster',s),it.text,it.kind==='idea'?c.w:null,c.fx)}
 const mix=a=>a.map((t,k)=>[t,k,Math.random()]).sort((x,y)=>x[2]-y[2]);
 const height=c=>.62+(c.body.length%9)/8*.38;
@@ -94,10 +105,10 @@ const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)ent
 document.addEventListener('visibilitychange',()=>document.hidden?pause():play());
 const go=k=>items[cur+k]?.el.scrollIntoView({behavior:calm?'auto':'smooth'});
 addEventListener('keydown',e=>{if(sheet.open)return;const k={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key],it=items[cur];if(k){e.preventDefault();go(k)}else if(e.key==='ArrowRight'&&it?.kind==='idea'&&(it.opened||!it.guess))open(it);else if((e.key==='ArrowLeft'||e.key==='Escape')&&it?.kind==='idea')back(it)});
-let lastY=0,vel=0,vs=0,shown='0';function frame(){requestAnimationFrame(frame);const y=feed.scrollTop,d=y-lastY;lastY=y;vs+=(Math.max(-1,Math.min(1,d/46))-vel)*.22;vs*=.72;vel+=vs;const v=Math.abs(vel)<.004?'0':vel.toFixed(3);if(v!==shown){shown=v;feed.style.setProperty('--v',v)}}
+let lastY=0,vel=0,vs=0,shown='0';function frame(){requestAnimationFrame(frame);const y=feed.scrollTop,d=y-lastY;lastY=y;vs+=(Math.max(-1,Math.min(1,d/46))-vel)*.22;vs*=.72;vel+=vs;const v=Math.abs(vel)<.004?'0':vel.toFixed(3);if(v!==shown){shown=v;feed.style.setProperty('--v',Math.abs(vel)<.004?0:Math.abs(vel).toFixed(3))}}
 if(!calm)requestAnimationFrame(frame);
 const look=e=>{const eye=$('.on .f-eyes');if(!eye)return;const r=eye.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y)||1;eye.style.setProperty('--lx',x/d);eye.style.setProperty('--ly',y/d)};if(!calm){addEventListener('pointermove',look,{passive:true});let a=0;setInterval(()=>{const eye=$('.on .f-eyes');if(eye&&!matchMedia('(hover:hover)').matches){a+=2.1;eye.style.setProperty('--lx',Math.cos(a));eye.style.setProperty('--ly',Math.sin(a))}},900)}
-let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{for(const it of items)if(it.text)fit($('.poster',it.el),it.text,it.kind==='idea'?it.card.w:null,it.card.fx)},120)});
+let rs,vw=innerWidth,vh=innerHeight;addEventListener('resize',()=>{const at=items[cur];if(at)at.el.scrollIntoView({behavior:'instant'});clearTimeout(rs);rs=setTimeout(()=>{if(innerWidth===vw&&innerHeight===vh)return;vw=innerWidth;vh=innerHeight;for(const it of items){it.path=[];fit($('.poster',it.el),it.text,it.kind==='idea'?it.card.w:null,it.card.fx)}if(sheet.open)$('.tabs [aria-selected=true]')?.click()},140)}); // turning the phone keeps your place
 
 // ---------- feedback
 function rays(x,y,colors){if(calm)return;for(let i=0;i<16;i++){const r=h('i',{class:'ray'}),a=i/16*360+(i%2)*6,d=70+(i%3)*34;r.style.cssText=`left:${x}px;top:${y}px;background:${colors[i%colors.length]}`;document.body.append(r);r.animate([{transform:`rotate(${a}deg) translateX(14px) scaleX(.2)`},{transform:`rotate(${a}deg) translateX(${d*.7}px) scaleX(1.4)`,offset:.45},{transform:`rotate(${a}deg) translateX(${d}px) scaleX(0)`}],{duration:620,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>r.remove()}}
@@ -111,17 +122,17 @@ feed.addEventListener('click',e=>{const s=e.target.closest('.card'),b=e.target.c
   else if(b?.dataset.g){if(it.opened)return open(it);for(const o of s.querySelectorAll('[data-g]'))if(o!==b)o.classList.add('dim');open(it,b.dataset.g)}
   else if(b?.dataset.k&&!it.done){it.done=1;const ok=b.dataset.k==='0';Engine.answered(st,ses,it.card,ok);persist();
     for(const o of s.querySelectorAll('.opt')){o.disabled=true;if(o.dataset.k==='0')o.append(mark('M4 13l5 5L20 6'));else{o.classList.add('dim');if(o===b)o.append(mark('M6 6l12 12M18 6L6 18'))}}
-    $('.why',s).textContent=(ok?'Yes. ':'Not quite, so this one will come back. ')+it.card.body;
+    const w=$('.why',s),f=$('.full',w);w.firstChild.remove();f.textContent=(ok?'Yes. ':'Not quite, so this one will come back. ')+it.card.body;f.classList.remove('full');f.removeAttribute('aria-hidden');
     if(ok){const r=b.getBoundingClientRect();rays(r.right-30,r.top+r.height/2,[palette(s,'g'),palette(s,'t')])}else if(!calm){feed.classList.add('shake');setTimeout(()=>feed.classList.remove('shake'),420)}}
   else if(it.kind==='idea'&&(it.opened||!it.guess)&&!it.depth)open(it)});
 let sx=0,sy=0;feed.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});feed.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=Math.abs(e.changedTouches[0].clientY-sy),it=items[cur];if(it?.kind==='idea'&&Math.abs(dx)>70&&dy<45){if(dx>0)back(it);else if(it.depth||it.opened||!it.guess)open(it)}},{passive:true});
 
 // ---------- shelf, saved, score
-const B=$('#sheetB'),read=c=>!!st.cards[c.id]?.read,show=(...k)=>B.replaceChildren(...k.flat().filter(Boolean));
-const spine=c=>{const s=st.cards[c.id],on=read(c);return h('button',{class:'spine','data-c':c.topic,'data-id':c.id,disabled:!on,'aria-pressed':'false','aria-label':on?c.hook:'Not opened yet',vars:{h:on?(.55+.11*(s.box||0)).toFixed(2):.3}})};
+const B=$('#sheetB'),read=c=>!!st.cards[c.id]?.read||items.some(x=>x.opened&&x.card.id===c.id),show=(...k)=>B.replaceChildren(...k.flat().filter(Boolean));
+const spine=c=>{const s=st.cards[c.id],on=read(c);return h('button',{class:'spine','data-c':c.topic,'data-id':c.id,disabled:!on,'aria-pressed':'false','aria-label':on?c.hook:'Not opened yet',vars:{h:on?(.55+.11*(s?.box||0)).toFixed(2):.3}})};
 function shelfTab(){const got=deck.filter(read),kept=deck.filter(c=>st.cards[c.id]?.box>0).length,books=[...new Set(deck.map(c=>c.book||''))].filter(b=>b||deck.some(c=>!c.book&&read(c)));
   show(h('h2',null,`${got.length} of ${deck.length} ideas on your shelf`),h('p',{class:'soft'},'Recall an idea on a later day and its spine grows. '+(kept?`${kept} ${kept===1?'has':'have'} grown so far.`:'None have grown yet.')),h('div',{id:'peek',class:'soft','aria-live':'polite'},got.length?'Tap a spine to read it again.':'Open your first idea and it lands here.'),
-    books.map(b=>h('div',{class:'lib'},h('h3',null,b||'Starter ideas'),h('div',{class:'shelf'},deck.filter(c=>(c.book||'')===b).map(spine)))))}
+    h('div',{class:'libs'},books.map(b=>h('div',{class:b?'lib':'lib all'},h('div',{class:'shelf'},deck.filter(c=>(c.book||'')===b).map(spine)),h('h3',null,b||'Starter ideas')))))}
 function savedTab(){const l=deck.filter(c=>saved(c.id)).sort((a,b)=>(st.cards[b.id].t||0)-(st.cards[a.id].t||0));
   show(h('h2',null,l.length?'Worth keeping':'Nothing saved yet'),l.length?l.map(c=>h('div',{class:'item'},h('b',null,c.hook),h('p',null,c.body),h('button',{'data-rm':c.id},'Remove'))):h('p',null,'Go inside an idea and tap the heart to keep it here.'))}
 function scoreTab(){const r=Engine.report(st),pc=r.lN?Math.round(100*r.lOk/r.lN):null,max=Math.max(1,...r.last.map(x=>x.ideas||0)),dn=d=>new Date(d*864e5).toLocaleDateString('en',{weekday:'short',timeZone:'UTC'}),big=h('div',{class:'score'},'0%');
