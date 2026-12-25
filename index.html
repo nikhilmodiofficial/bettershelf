@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>BetterShelf</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="description" content="An endless feed of ideas from books: guess, dive in, and remember them.">
+<meta name="theme-color" content="#ff5f3c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head><body>
+<header><div><h1><svg viewBox="0 0 76 96" fill="currentColor" aria-hidden="true"><path d="M0 0H22V96H0ZM28 36H46A30 30 0 0 1 46 96H28Z"/></svg>BetterShelf</h1><button id="bShelf">Shelf</button></div><div id="strip" role="img"></div></header>
+<main id="feed" tabindex="-1" aria-label="Idea feed"></main>
+<dialog id="sheet" aria-label="Your shelf"><div class="top"><div class="tabs" role="tablist"><span id="pill"></span><button role="tab" data-t="shelf">Shelf</button><button role="tab" data-t="saved">Saved</button><button role="tab" data-t="score">Score</button></div><button id="bClose">Close</button></div><div id="sheetB"></div></dialog>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body></html>
